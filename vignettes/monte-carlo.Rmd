@@ -1,0 +1,250 @@
+---
+title: "Monte Carlo Benchmarks"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Monte Carlo Benchmarks}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+library(icmkit)
+```
+
+# Overview
+
+This vignette is a working notebook for Monte Carlo benchmarking in `icmkit`.
+Its goal is to compare:
+
+- linear and non-linear ICM,
+- conventional IV estimators of the general K-class,
+- ICM specification tests across the three existing traditions, namely the wild bootstrap ICM specification test, the multiplier bootstrap ICM specification test, and the $\chi^2$ version
+- kernel choices,
+- finite-sample behavior under null and alternative data-generating processes.
+
+The sections below are scaffolded so simulation designs, estimators, tests,
+and summaries can be added progressively.
+
+# Benchmark Goals
+
+The main benchmarking questions are:
+
+1. How do the estimators compare in bias, variance, and RMSE?
+2. How do the tests compare in empirical size under the null?
+3. How do the tests compare in empirical power under local and fixed alternatives?
+4. How sensitive are the results to the kernel choice?
+5. How does runtime scale across estimators, tests, and kernels?
+
+# Candidate Estimators
+
+The current package supports the following families of estimators that are
+natural candidates for a Monte Carlo comparison.
+
+- `mmd_reg0.fit()`
+- `mmd_reg1.fit()`
+- `icm_lmreg0.fit()`
+- `icm_lmreg1.fit()`
+- `icm_nlmreg.fit()`
+- `ivreg::ivreg()` as a conventional benchmark
+
+# Candidate Tests
+
+The current package supports three main specification-test traditions.
+
+- `icm_chi_test()`
+- `icm_multb_test()`
+- `icm_lmb_test()`
+
+A natural benchmarking design is to compare rejection frequencies across:
+
+- correctly specified models,
+- misspecified models,
+- weak versus strong dependence,
+- low- versus high-dimensional instruments,
+- alternative kernels.
+
+# Suggested Monte Carlo Designs
+
+## Design A: Linear IV Under Correct Specification
+
+This design can be used to study estimator bias and test size.
+
+```{r}
+set.seed(123)
+n <- 200
+z <- rnorm(n)
+u <- rnorm(n)
+x <- z + 0.3 * u
+y <- 1 + 1.5 * x + u
+
+head(data.frame(y = y, x = x, z = z))
+```
+
+Suggested comparisons:
+
+- `mmd_reg0.fit(Y = y, X = x, Z = z)`
+- `mmd_reg1.fit(Y = y, X = x, Z = z)`
+- `icm_lmreg0.fit(Y = y, X = x, Z = z, Kern = "Euclid")`
+- `icm_lmreg1.fit(Y = y, X = x, Z = z, Kern = "Euclid")`
+- `ivreg::ivreg(y ~ x | z)`
+
+## Design B: Linear IV Under Misspecification
+
+This design can be used to study size versus power of the specification tests.
+
+```{r}
+set.seed(124)
+n <- 200
+z <- rnorm(n)
+u <- rnorm(n)
+x <- z + 0.3 * u
+y <- 1 + 1.5 * x + 0.4 * abs(x) + u
+
+head(data.frame(y = y, x = x, z = z))
+```
+
+Suggested comparisons:
+
+- fit the linear models,
+- apply `icm_chi_test()`,
+- apply `icm_multb_test()`,
+- apply `icm_lmb_test()` where appropriate.
+
+## Design C: Kernel Horse Race
+
+This design can be used to compare the behavior of ICM procedures across
+alternative kernels.
+
+Suggested kernels include:
+
+- `"Euclid"`
+- `"Gauss"`
+- `"Gauss.W"`
+- `"DL"`
+- `"Esc6"`
+- `"WMD"`
+- `"WMDF"`
+
+# Simulation Helpers
+
+This section is a placeholder for helper functions that will generate data,
+run estimators, run tests, and return tidy summaries.
+
+```{r}
+run_linear_estimators <- function(y, x, z) {
+  list(
+    mmd0 = mmd_reg0.fit(Y = y, X = x, Z = z),
+    mmd1 = mmd_reg1.fit(Y = y, X = x, Z = z),
+    icm0 = icm_lmreg0.fit(Y = y, X = x, Z = z, Kern = "Euclid"),
+    icm1 = icm_lmreg1.fit(Y = y, X = x, Z = z, Kern = "Euclid"),
+    iv = ivreg::ivreg(y ~ x | z)
+  )
+}
+```
+
+```{r}
+extract_linear_coefficients <- function(fits) {
+  data.frame(
+    method = names(fits),
+    estimate = vapply(fits, function(obj) unname(stats::coef(obj)[length(stats::coef(obj))]), numeric(1))
+  )
+}
+```
+
+# Monte Carlo Skeleton
+
+This is a minimal simulation loop scaffold that can be expanded later.
+
+```{r}
+simulate_once <- function(n = 200, alt = FALSE) {
+  z <- rnorm(n)
+  u <- rnorm(n)
+  x <- z + 0.3 * u
+  y <- if (alt) {
+    1 + 1.5 * x + 0.4 * abs(x) + u
+  } else {
+    1 + 1.5 * x + u
+  }
+
+  fits <- run_linear_estimators(y = y, x = x, z = z)
+  extract_linear_coefficients(fits)
+}
+
+simulate_once()
+```
+
+```{r, eval = FALSE}
+R <- 500
+mc_null <- do.call(
+  rbind,
+  replicate(R, simulate_once(n = 200, alt = FALSE), simplify = FALSE)
+)
+
+mc_alt <- do.call(
+  rbind,
+  replicate(R, simulate_once(n = 200, alt = TRUE), simplify = FALSE)
+)
+```
+
+# Test Benchmark Skeleton
+
+This section is a placeholder for empirical size and power benchmarking.
+
+```{r, eval = FALSE}
+run_tests_once <- function(n = 200, alt = FALSE) {
+  z <- rnorm(n)
+  u <- rnorm(n)
+  x <- z + 0.3 * u
+  y <- if (alt) {
+    1 + 1.5 * x + 0.4 * abs(x) + u
+  } else {
+    1 + 1.5 * x + u
+  }
+
+  fit_icm1 <- icm_lmreg1.fit(Y = y, X = x, Z = z, Kern = "Euclid")
+
+  c(
+    chi_p = icm_chi_test(fit_icm1, Kern = "Euclid")$p.value,
+    multb_p = icm_multb_test(fit_icm1, B = 199, Kern = "Euclid")$p.value,
+    lmb_p = icm_lmb_test(fit_icm1, B = 199, Kern = "Euclid")$p.value
+  )
+}
+```
+
+# Reporting Templates
+
+Suggested output tables:
+
+- bias / median bias
+- standard deviation
+- RMSE
+- empirical size at 1%, 5%, 10%
+- empirical power at 1%, 5%, 10%
+- average runtime
+
+Suggested figures:
+
+- rejection probability by kernel
+- bias / RMSE by sample size
+- runtime by method
+- power curves under drifting alternatives
+
+# Notes for Expansion
+
+Natural next additions:
+
+- nonlinear DGPs for `icm_nlmreg.fit()`
+- clustered designs
+- weak-instrument designs
+- higher-dimensional instrument sets
+- saved simulation results under `inst/`
+
+For heavy simulations, it is usually better to:
+
+- place the full simulation code under `inst/`,
+- save intermediate results,
+- let this vignette focus on loading and presenting results.

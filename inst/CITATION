@@ -1,0 +1,13 @@
+citHeader("To cite the icmkit package in publications, please use:")
+
+citEntry(
+  entry = "Manual",
+  title = "icmkit: Integrated Conditional Moment Estimation and Specification Tests",
+  author = person("Emmanuel", "Tsyawo"),
+  year = "2025",
+  note = "R package version 0.0.1",
+  url = "https://github.com/estsyawo/icmkit",
+  
+  textVersion =
+    "Tsyawo, Emmanuel (2025). icmkit: Integrated Conditional Moment Estimation and Specification Tests. R package version 0.0.1."
+)

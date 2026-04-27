@@ -1,0 +1,119 @@
+---
+output: github_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+devtools::load_all(".")
+```
+
+# icmkit
+
+`icmkit` provides tools for Integrated Conditional Moment (ICM) estimation and
+specification testing in linear and nonlinear regression settings.
+
+## Features
+
+- Linear ICM estimators, including centered and intercept-including variants
+- Nonlinear ICM estimation
+- ICM specification tests based on three traditions:
+  - the wild bootstrap,
+  - the multiplier bootstrap, and
+  - the pivotal `\chi^2` test
+- Constructors for several valid ICM kernels
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("estsyawo/icmkit")
+```
+
+## Quick Example
+
+### Synthetic Example
+
+```{r synthetic}
+set.seed(123)
+n <- 200
+z <- rnorm(n)
+x <- abs(z) + rnorm(n, sd = 0.2)
+y <- 1 + 1.5 * x + rnorm(n, sd = 0.3)
+
+# ICM instrument-relevance check: test mean dependence of x on z
+mod_relevance <- lm(x ~ 1, x = TRUE, y = TRUE)
+mod_relevance$Z <- matrix(z, ncol = 1)
+icm_chi_test(mod_relevance, Kern = "Euclid")
+
+# Next, run an ICM regression of y on x, using instrument z
+fit <- icm_lmreg1(
+  y ~ x,
+  data = data.frame(y = y, x = x, z = z),
+  instruments = ~ z,
+  Kern = "Euclid"
+)
+summary(fit)
+
+icm_chi_test(fit, Kern = "Euclid")
+```
+
+### Empirical Example
+
+```{r empirical}
+library(ivreg)
+data("CigaretteDemand", package = "ivreg")
+
+# Conventional IV benchmark
+m_iv <- ivreg(
+  log(packs) ~ log(rprice) + log(rincome) |
+    salestax + log(rincome),
+  data = CigaretteDemand,
+  x = TRUE,
+  y = TRUE
+)
+
+# ICM-IV estimator with intercept (negative Euclidean kernel)
+m_icm_euclid <- icm_lmreg1(
+  log(packs) ~ log(rprice) + log(rincome),
+  data = CigaretteDemand,
+  instruments = ~ salestax + log(rincome),
+  Kern = "Euclid"
+)
+
+# ICM-IV estimator with intercept (Gaussian kernel)
+m_icm_gauss <- icm_lmreg1(
+  log(packs) ~ log(rprice) + log(rincome),
+  data = CigaretteDemand,
+  instruments = ~ salestax + log(rincome),
+  Kern = "Gauss"
+)
+
+# Compare coefficient estimates across traditions
+round(cbind(
+  ivreg = stats::coef(m_iv),
+  icm_euclid = stats::coef(m_icm_euclid),
+  icm_gauss = stats::coef(m_icm_gauss)
+), 3)
+
+# Show one fitted ICM summary
+summary(m_icm_euclid)
+
+# Apply the ICM chi^2 specification test to the Euclidean fit
+icm_chi_test(m_icm_euclid, Kern = "Euclid")
+
+# Apply the multiplier-bootstrap ICM specification test to the Gaussian fit
+icm_multb_test(m_icm_gauss, B = 199, Kern = "Gauss")
+```
+
+## Development
+
+Useful package-development commands:
+
+```r
+devtools::document()
+devtools::test()
+devtools::check()
+```

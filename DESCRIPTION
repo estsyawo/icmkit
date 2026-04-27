@@ -1,0 +1,38 @@
+Package: icmkit
+Title: Integrated Conditional Moment Estimation and Specification Tests
+Version: 0.0.1
+Authors@R: 
+    person(given = "Emmanuel", family = "Tsyawo",
+           email = "estsyawo@gmail.com", role = c("aut", "cre"))
+Author: Emmanuel Tsyawo [aut, cre]
+Maintainer: Emmanuel Tsyawo <estsyawo@gmail.com>
+Description: Tools for estimation and specification testing based on 
+    Integrated Conditional Moment (ICM) methods. Provides fast kernel 
+    matrix constructors (including Domínguez–Lobato 2004 and Escanciano 2006) 
+    with compiled C backends, along with higher-level helpers for building 
+    ICM statistics and related workflows.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: 
+    R (>= 4.1.0)
+Imports: 
+    stats,
+    expm,
+    ivreg,
+    pbapply,
+    sandwich,
+    Rdpack,
+Suggests: 
+    roxygen2,
+    devtools,
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+RdMacros: Rdpack
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE, roclets = c("rd", "namespace", "collate"))
+ByteCompile: true
+LazyData: false
+NeedsCompilation: yes
+RoxygenNote: 7.3.3

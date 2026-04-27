@@ -1,0 +1,29 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+
+# R package build/check artifacts
+*.tar.gz
+*.Rcheck/
+.Rcheck/
+..Rcheck/
+
+# Installed package metadata
+Meta/
+
+# Compiled objects
+src/*.o
+src/*.so
+src/*.dll
+src/*.a
+src/*.dSYM/
+
+# Project files
+*.Rproj
+
+# Local noise
+R/.Rhistory
+src/.DS_Store
+man/*.html

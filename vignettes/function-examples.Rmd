@@ -1,0 +1,63 @@
+---
+title: "Examples Template"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Examples Template}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+library(icmkit)
+```
+
+# Overview
+
+This vignette is a manual template for collecting worked examples from
+`icmkit`. It is intentionally lightweight so new material can be added and
+reorganized without working against auto-generated sections.
+
+Possible uses for this vignette include:
+
+- turning short help-page examples into fuller workflows,
+- grouping related functions into thematic sections,
+- documenting empirical or simulation-based use cases.
+
+# Structure Ideas
+
+You might want to organize this vignette into sections such as:
+
+- estimators,
+- kernels and weighting matrices,
+- specification tests,
+- empirical illustrations,
+- Monte Carlo snippets.
+
+# Example Section
+
+Use sections like the one below as a starting point.
+
+## Linear ICM Estimators
+
+Add a short paragraph explaining what is being illustrated here.
+
+```{r}
+set.seed(123)
+n <- 200
+z <- rnorm(n)
+x <- abs(z) + rnorm(n, sd = 0.2)
+y <- 1 + x + rnorm(n)
+
+fit <- icm_lmreg1(y ~ x, data = data.frame(y = y, x = x, z = z),
+                  instruments = ~ z, Kern = "Euclid")
+summary(fit)
+```
+
+# Notes
+
+This file is meant to be edited manually. Add, remove, or reorder sections as
+the package documentation evolves.

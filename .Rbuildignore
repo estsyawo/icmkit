@@ -1,0 +1,11 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.git$
+^\.gitignore$
+^README\.Rmd$
+^\.DS_Store$
+^src/\.DS_Store$
+^\.Rhistory$
+^R/\.Rhistory$
+^\.{2}Rcheck$
+^src/.*\.(o|so)$
